@@ -1,0 +1,11 @@
+# 18 Dec 2026: the project's own style rules for ktlint.
+# Compose composables are PascalCase by convention (DsLogScreen, MonthArrow); renaming them to satisfy
+# a Java-style rule would change the design's code names for no benefit, so the rule is off here.
+[*.{kt,kts}]
+ktlint_standard_function-naming = disabled
+ktlint_standard_function-signature = disabled
+ktlint_standard_max-line-length = disabled
+# The app's query constants are SCREAMING_SNAKE on purpose (INBOX_MINE, UNREAD_ALL) — they are the
+# server's own query text, not properties of an object.
+ktlint_standard_property-naming = disabled
+max_line_length = off

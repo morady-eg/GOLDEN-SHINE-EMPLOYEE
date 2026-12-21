@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 19 Dec 2026, his decision: «اسم التطبيق GOLDEN EMP» — the name under the icon. The package id
+         (com.goldenshine.golden_shine_app) is untouched, so the update path stays intact. -->
+    <string name="app_name">GOLDEN EMP</string>
+    <string name="channel_name">Golden Shine</string>
+</resources>

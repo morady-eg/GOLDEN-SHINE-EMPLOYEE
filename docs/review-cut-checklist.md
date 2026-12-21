@@ -1,0 +1,15 @@
+# Source review cuts: required checks after 2.27.14 review r3
+
+These checks are mandatory for every subsequent source review cut. The person preparing the cut owns both checks and must not hand off a cut with missing evidence. These rules do not change earlier archives or clear them for handoff.
+
+## Before packing: human provenance sign-off
+
+Fixture names and dialogue must be synthetic and clearly represented as synthetic. Do not copy staff or user text into fixtures, docs, comments, or test output. Freeze the outgoing staged files. A human reviewer must read the fixtures, docs, comments, and relevant test output for copied staff or user text, and for invented names or identities presented as real. Check the origin of examples and dialogue; if it cannot be established, replace them with clearly synthetic material or stop. Inspect test output independently of the source files. Record the reviewer's name, date and time with timezone, the staged tree ID, scope checked, and disposition. Do not include matched private values in the sign-off. The pack command must validate the sign-off before writing any archive or quarantine file. A missing reviewer name, timestamp, pass verdict, or matching staged tree ID must cause a nonzero exit and leave no archive. A pattern scan is still required on the staged files and packed archive, but it does not replace the human pass. If a later run produces different evidence, review that output before transfer too.
+
+## Before release: test XML provenance
+
+Run the required suite on a copy extracted from the exact approved candidate. Verify the source tree hashes before and after the run. The run/export workflow must generate a separate manifest, not an after-the-fact prose note. Record the run ID, the staged tree ID, the source archive SHA-256, the path and SHA-256 of every raw and exported XML report, and the SHA-256 of the XML export bundle. Log any export-only redactions without recording private values. Before handoff, verify the archive and XML bundle against the manifest, and confirm that the raw and exported report inventories and testcase outcomes match. If any binding or check is missing or different, do not release the cut or its evidence. A new archive digest or source change requires a new binding and a verified run on that tree.
+
+## Next real cut: prove both gates
+
+Wire both checks into the commands used for the real cut; a checklist or an optional manual command is not a gate. The handoff command must exit nonzero before transfer if the verified run manifest is absent, invalid, or does not match the candidate and evidence files. On the next real cut, save evidence of both successful checks and two negative controls in an isolated copy: packing without the sign-off (nonzero exit, no archive created) and handoff without the manifest (nonzero exit, no transfer). Use synthetic inputs for the negative controls. Keep the commands and their observed output with the next cut's evidence. Do not add or imply this evidence for r3.

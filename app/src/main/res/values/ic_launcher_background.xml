@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 19 Dec 2026, his approved icon: the white one. The mark and «GOLDEN payroll» are the
+         foreground, and the plate behind them is white. -->
+    <color name="ic_launcher_background">#FFFFFF</color>
+</resources>
