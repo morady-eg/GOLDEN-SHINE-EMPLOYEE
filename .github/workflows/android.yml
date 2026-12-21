@@ -1,0 +1,57 @@
+name: Android CI
+
+# Builds and tests on GitHub's runners, because the machine this project was written on cannot
+# build Android (no swap, the Gradle daemon is killed). Nothing is published here: the APKs are
+# uploaded as run artifacts only.
+on:
+  push:
+    branches: [ main ]
+    # A web-only change cannot break the Android build, and a wall of red Android runs is how a real
+    # failure gets missed. The web app has its own workflow.
+    paths-ignore:
+      - 'web/**'
+      - '.github/workflows/wasm.yml'
+  pull_request:
+    paths-ignore:
+      - 'web/**'
+      - '.github/workflows/wasm.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      # The repository has no Gradle wrapper yet (it cannot be generated on the machine that wrote
+      # this code). The runner supplies Gradle 9.5.0 instead, the same version the Flutter build uses.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.0'
+
+      - name: Unit tests (JVM, no device needed)
+        run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
+
+      - name: Assemble debug APK
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Assemble release APK (debug-signed unless keystore.properties is present)
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: goldenshine-kotlin-apks
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/release/*.apk
