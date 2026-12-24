@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  23 Dec 2026 — أيقونة الإشعار الصغيرة (شريط الحالة). لازم أحادية اللون: أندرويد بيستخدم
+  قناة الألفا بس ويصبغها بلون النظام. قبل كده كان بيستخدم أيقونة التطبيق الملوّنة، فكانت
+  بتطلع مربع أبيض/رمادي من غير أي تفصيلة.
+  الشكل: الكرة + السواشتين اللي حواليها، من غير أي حروف — الحروف مش بتتقري على ٢٤dp.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M9.8,5.2a5.6,5.6 0 1,0 0,11.2a5.6,5.6 0 1,0 0,-11.2z" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:pathData="M8.2,18.4C15.0,18.2 19.0,14.0 18.8,5.4" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:pathData="M12.4,21.2C19.0,20.2 21.9,15.6 21.0,9.4" />
+</vector>

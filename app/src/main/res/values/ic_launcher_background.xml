@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 23 Dec 2026 — الخلفية اللي اختارها محمد يوم ١٩ ديسمبر: أبيض نضيف. -->
+    <color name="ic_launcher_background">#FFFFFF</color>
+    <!-- 23 Dec 2026 — لون أيقونة الإشعار الصغيرة (تلوين النظام): أخضر جولدن الغامق. -->
+    <color name="gs_notify_accent">#FF12864A</color>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <external-files-path name="updates" path="updates/" />
+    <files-path name="internal_updates" path="updates/" />
+    <!-- A photo taken with the camera is written here and handed to the camera app by URI. -->
+    <cache-path name="photos" path="photos/" />
+    <!-- The month's statement, written here and handed to the share sheet by URI. -->
+    <cache-path name="exports" path="exports/" />
+</paths>

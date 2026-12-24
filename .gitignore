@@ -1,0 +1,22 @@
+# Build output and caches
+build/
+*/build/
+.gradle/
+.kotlin/
+captures/
+local.properties
+*.iml
+.idea/
+
+# Signing material never enters the repo
+keystore.properties
+*.jks
+*.keystore
+
+# Firebase client config (carries an API key) — kept out of the repo on purpose
+google-services.json
+
+# Build artefacts
+*.apk
+*.aab
+*.log
