@@ -70,15 +70,23 @@ fun DsForceUpdateScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val fileName = "goldenshine-" + update.version.replace('.', '-') + ".apk"
+    val verificationReady = update.sha256.matches(Regex("^[0-9a-fA-F]{64}$")) && update.url.startsWith("https://", ignoreCase = true)
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
     fun download() {
         if (busy) return
+        if (!verificationReady) {
+            error = "التحديث مش جاهز للتثبيت: بصمة SHA-256 غير موجودة أو غير صحيحة."
+            return
+        }
         busy = true
         error = null
         scope.launch {
-            error = UpdateInstaller.enqueueDownload(context, update.url, fileName)
+            val result = UpdateInstaller.downloadAndVerify(context, update.url, fileName, update.sha256)
+            result
+                .onSuccess { uri -> error = UpdateInstaller.installVerified(context, uri) }
+                .onFailure { failure -> error = failure.message ?: "فشل تنزيل التحديث أو التحقق منه" }
             busy = false
         }
     }
@@ -122,14 +130,24 @@ fun DsForceUpdateScreen(
         }
         Spacer(Modifier.height(18.dp))
         // 23 Dec 2026 — محمد: تحديث إجباري. مفيش «بعدين» ولا رجوع: زرار التنزيل وإعادة المحاولة بس.
-        DsPrimaryButton(text = if (busy) "بننزّل..." else "نزّل التحديث", enabled = !busy) { download() }
+        DsPrimaryButton(text = when { busy -> "بنتحقق من التحديث..."; !verificationReady -> "التحديث غير جاهز"; else -> "نزّل التحديث" }, enabled = !busy && verificationReady) { download() }
         Spacer(Modifier.height(8.dp))
         androidx.compose.material3.TextButton(
             onClick = { if (!busy) download() },
-            enabled = !busy,
+            enabled = !busy && verificationReady,
             modifier = Modifier.fillMaxWidth().pressable(),
         ) {
             Text("إعادة المحاولة", color = D.muted, fontFamily = CairoFamily, fontSize = 13.sp, fontWeight = FontWeight.Normal)
+        }
+        if (!verificationReady) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "لا يمكن تثبيت إصدار من غير بصمة SHA-256 صالحة. أوقفنا التثبيت لحد ما الإدارة تنشر بصمة الملف الصحيحة.",
+                color = D.amberInk,
+                fontFamily = CairoFamily,
+                fontSize = 12.sp,
+                textAlign = TextAlign.Center,
+            )
         }
         val message = error
         if (message != null) {
