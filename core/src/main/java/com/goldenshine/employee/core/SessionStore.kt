@@ -85,10 +85,12 @@ class SessionStore(
 
     /** Writes and waits. Returns false only when the phone refused to store it, which is worth knowing. */
     fun save(session: StoredSession): Boolean {
+        // Never persist a refresh token unless Android Keystore encryption succeeded.
+        val sealedToken = TokenCrypto.encrypt(session.refreshToken) ?: return false
         val editor =
             this.session
                 .edit()
-                .putString(keyRefresh, TokenCrypto.encrypt(session.refreshToken))
+                .putString(keyRefresh, sealedToken)
                 .putString(keyUser, session.userId)
                 .putString(keyPhone, session.phone)
         if (session.pwVersion != null) editor.putString(keyPwVersion, session.pwVersion)
@@ -98,7 +100,11 @@ class SessionStore(
 
     fun load(): StoredSession? {
         val sealed = session.getString(keyRefresh, null) ?: return null
-        val token = TokenCrypto.decrypt(sealed) ?: return null
+        val token = TokenCrypto.decrypt(sealed) ?: run {
+            // Remove legacy plaintext/failing ciphertext; keep the device identity untouched.
+            clear()
+            return null
+        }
         val user = session.getString(keyUser, null) ?: return null
         return StoredSession(
             refreshToken = token,
@@ -126,12 +132,15 @@ class SessionStore(
      */
     fun deviceSecret(): String? {
         val sealed = device.getString(keyDeviceSecret, null) ?: return null
-        return TokenCrypto.decrypt(sealed)?.takeIf { it.isNotBlank() }
+        val secret = TokenCrypto.decrypt(sealed)?.takeIf { it.isNotBlank() }
+        if (secret == null && sealed.startsWith("plain:")) device.edit().remove(keyDeviceSecret).commit()
+        return secret
     }
 
     fun saveDeviceSecret(secret: String) {
         if (secret.isBlank()) return
-        device.edit().putString(keyDeviceSecret, TokenCrypto.encrypt(secret)).commit()
+        val sealed = TokenCrypto.encrypt(secret) ?: return
+        device.edit().putString(keyDeviceSecret, sealed).commit()
     }
 
     /**
@@ -166,7 +175,7 @@ private object TokenCrypto {
         return generator.generateKey()
     }
 
-    fun encrypt(plain: String): String =
+    fun encrypt(plain: String): String? =
         try {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, key())
@@ -174,13 +183,13 @@ private object TokenCrypto {
             val encrypted = cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
             Base64.encodeToString(iv + encrypted, Base64.NO_WRAP)
         } catch (_: Exception) {
-            // A phone without a usable keystore must still be able to sign in: fall back to a marked
-            // plain value rather than locking the person out of his own app.
-            "plain:$plain"
+            // Fail closed: an unusable Keystore means no durable session, never plaintext storage.
+            null
         }
 
     fun decrypt(value: String): String? {
-        if (value.startsWith("plain:")) return value.removePrefix("plain:")
+        // Legacy plaintext markers are rejected and removed by SessionStore.load/deviceSecret.
+        if (value.startsWith("plain:")) return null
         return try {
             val raw = Base64.decode(value, Base64.NO_WRAP)
             val iv = raw.copyOfRange(0, 12)
