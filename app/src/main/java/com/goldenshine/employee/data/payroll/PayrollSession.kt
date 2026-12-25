@@ -158,6 +158,7 @@ class PayrollSession(private val api: PayrollApi) {
             versionName = text(latest?.get("version_name")).orEmpty(),
             apkUrl = text(latest?.get("apk_url")).orEmpty(),
             notes = text(latest?.get("notes")).orEmpty(),
+            sha256 = text(latest?.get("sha256")).orEmpty(),
             mandatoryAt = text(body["mandatory_at"]).orEmpty(),
         )
     }
@@ -181,4 +182,5 @@ data class AppVersion(
     val apkUrl: String,
     val notes: String,
     val mandatoryAt: String = "",
+    val sha256: String = "",
 )
