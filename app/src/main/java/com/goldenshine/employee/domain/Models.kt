@@ -775,6 +775,8 @@ data class AppUpdateRow(
     val url: String,
     val required: Boolean,
     val notes: String,
+    /** SHA-256 of the exact APK bytes; blank means the release is not safe to install. */
+    val sha256: String = "",
 ) {
     /**
      * #20: the card shows only for a build above the one installed, so an older or equal row in
@@ -791,6 +793,7 @@ data class AppUpdateRow(
                 url = row.str("url"),
                 required = row.bool("required"),
                 notes = row.str("notes"),
+                sha256 = row.str("sha256"),
             )
     }
 }
