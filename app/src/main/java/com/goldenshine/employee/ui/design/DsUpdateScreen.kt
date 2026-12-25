@@ -54,7 +54,7 @@ fun DsUpdateScreen(
         progress = 0f
         scope.launch {
             val result =
-                ApkUpdater.download(context, row.url, "goldenshine-${row.version.replace('.', '-')}.apk") { p ->
+                ApkUpdater.download(context, row.url, "goldenshine-${row.version.replace('.', '-')}.apk", row.sha256) { p ->
                     progress = p
                 }
             result
