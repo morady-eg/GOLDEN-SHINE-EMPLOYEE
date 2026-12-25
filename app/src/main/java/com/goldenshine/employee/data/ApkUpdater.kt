@@ -48,13 +48,15 @@ object ApkUpdater {
                     val url =
                         json["url"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
                             ?: if (file.isNotBlank()) "$base/$file" else ""
-                    if (url.isBlank()) return@runCatching null
+                    val sha256 = json["sha256"]?.jsonPrimitive?.content.orEmpty()
+                    if (url.isBlank() || !sha256.matches(Regex("^[0-9a-fA-F]{64}$"))) return@runCatching null
                     AppUpdateRow(
                         build = build,
                         version = json["version"]?.jsonPrimitive?.content.orEmpty(),
                         url = url,
                         required = json["required"]?.jsonPrimitive?.booleanOrNull ?: false,
                         notes = json["notes"]?.jsonPrimitive?.content.orEmpty(),
+                        sha256 = sha256.lowercase(),
                     )
                 } finally {
                     connection.disconnect()
@@ -70,12 +72,15 @@ object ApkUpdater {
         context: Context,
         url: String,
         fileName: String,
+        expectedSha256: String,
         onProgress: (Float) -> Unit,
     ): Result<File> =
         withContext(Dispatchers.IO) {
             runCatching {
+                if (!expectedSha256.matches(Regex("^[0-9a-fA-F]{64}$"))) error("بيانات التحقق من التحديث غير موجودة أو غير صحيحة")
                 val dir = File(context.getExternalFilesDir("updates") ?: context.filesDir, "").apply { mkdirs() }
                 val target = File(dir, fileName)
+                try {
                 if (target.exists()) target.delete()
                 val connection =
                     (URL(url).openConnection() as HttpURLConnection).apply {
@@ -103,16 +108,37 @@ object ApkUpdater {
                         }
                     }
                     if (total > 0 && written < total) error("نزل $written من $total بايت")
-                    // 23 Dec 2026 — أمن: لازم الملف يكون موقّع بنفس شهادة التطبيق اللي شغال،
-                    // وإلا أي ملف من أي هوست يتثبت على موبايل الموظف.
+                    // Verify the exact downloaded bytes before checking the signing certificate.
+                    verifySha256(target, expectedSha256)
+                    // The APK must also carry the same signing certificate as the installed app.
                     verifySignature(context, target)
                     onProgress(1f)
                     target
+                } catch (error: Throwable) {
+                    target.delete()
+                    throw error
                 } finally {
                     connection.disconnect()
                 }
             }
         }
+
+    private fun verifySha256(apk: File, expected: String) {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        apk.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        val actual = digest.digest().joinToString("") { "%02x".format(it) }
+        if (!actual.equals(expected, ignoreCase = true)) {
+            apk.delete()
+            error("بصمة ملف التحديث غير مطابقة. اتحذف الملف ومفيش حاجة اتثبتت.")
+        }
+    }
 
     /**
      * 23 Dec 2026 — تحقق التوقيع قبل التثبيت: شهادة الـAPK المنزّل لازم تطابق شهادة التطبيق الحالي.
