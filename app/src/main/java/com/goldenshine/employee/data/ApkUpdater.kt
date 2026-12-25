@@ -77,48 +77,48 @@ object ApkUpdater {
     ): Result<File> =
         withContext(Dispatchers.IO) {
             runCatching {
-                if (!expectedSha256.matches(Regex("^[0-9a-fA-F]{64}$"))) error("بيانات التحقق من التحديث غير موجودة أو غير صحيحة")
+                if (!expectedSha256.matches(Regex("^[0-9a-fA-F]{64}$"))) {
+                    error("بيانات التحقق من التحديث غير موجودة أو غير صحيحة")
+                }
                 val dir = File(context.getExternalFilesDir("updates") ?: context.filesDir, "").apply { mkdirs() }
                 val target = File(dir, fileName)
                 try {
-                if (target.exists()) target.delete()
-                val connection =
-                    (URL(url).openConnection() as HttpURLConnection).apply {
-                        connectTimeout = 15_000
-                        readTimeout = 30_000
-                        requestMethod = "GET"
-                        // 23 Dec 2026 — أمن: مفيش تحويلات. الرابط الثابت بس، وأي 3xx = رفض.
-                        instanceFollowRedirects = false
-                    }
-                try {
-                    if (connection.responseCode !in 200..299) error("HTTP ${connection.responseCode}")
-                    val total = connection.contentLengthLong.takeIf { it > 0 } ?: -1L
-                    var written = 0L
-                    connection.inputStream.use { input ->
-                        target.outputStream().use { output ->
-                            val buffer = ByteArray(64 * 1024)
-                            while (true) {
-                                val read = input.read(buffer)
-                                if (read <= 0) break
-                                output.write(buffer, 0, read)
-                                written += read
-                                if (total > 0) onProgress((written.toFloat() / total).coerceIn(0f, 1f))
-                            }
-                            output.flush()
+                    if (target.exists()) target.delete()
+                    val connection =
+                        (URL(url).openConnection() as HttpURLConnection).apply {
+                            connectTimeout = 15_000
+                            readTimeout = 30_000
+                            requestMethod = "GET"
+                            instanceFollowRedirects = false
                         }
+                    try {
+                        if (connection.responseCode !in 200..299) error("HTTP ${connection.responseCode}")
+                        val total = connection.contentLengthLong.takeIf { it > 0 } ?: -1L
+                        var written = 0L
+                        connection.inputStream.use { input ->
+                            target.outputStream().use { output ->
+                                val buffer = ByteArray(64 * 1024)
+                                while (true) {
+                                    val read = input.read(buffer)
+                                    if (read <= 0) break
+                                    output.write(buffer, 0, read)
+                                    written += read
+                                    if (total > 0) onProgress((written.toFloat() / total).coerceIn(0f, 1f))
+                                }
+                                output.flush()
+                            }
+                        }
+                        if (total > 0 && written < total) error("نزل $written من $total بايت")
+                        verifySha256(target, expectedSha256)
+                        verifySignature(context, target)
+                        onProgress(1f)
+                        target
+                    } finally {
+                        connection.disconnect()
                     }
-                    if (total > 0 && written < total) error("نزل $written من $total بايت")
-                    // Verify the exact downloaded bytes before checking the signing certificate.
-                    verifySha256(target, expectedSha256)
-                    // The APK must also carry the same signing certificate as the installed app.
-                    verifySignature(context, target)
-                    onProgress(1f)
-                    target
                 } catch (error: Throwable) {
                     target.delete()
                     throw error
-                } finally {
-                    connection.disconnect()
                 }
             }
         }
