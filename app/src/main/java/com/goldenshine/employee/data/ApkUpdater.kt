@@ -123,7 +123,7 @@ object ApkUpdater {
             }
         }
 
-    private fun verifySha256(apk: File, expected: String) {
+    internal fun verifySha256(apk: File, expected: String) {
         val digest = java.security.MessageDigest.getInstance("SHA-256")
         apk.inputStream().use { input ->
             val buffer = ByteArray(64 * 1024)
@@ -144,7 +144,7 @@ object ApkUpdater {
      * 23 Dec 2026 — تحقق التوقيع قبل التثبيت: شهادة الـAPK المنزّل لازم تطابق شهادة التطبيق الحالي.
      * أي اختلاف = الملف يتمسح والتحميل يفشل برسالة عربية.
      */
-    private fun verifySignature(
+    internal fun verifySignature(
         context: Context,
         apk: File,
     ) {
