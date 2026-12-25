@@ -253,6 +253,7 @@ fun updateRowOf(
         url = version.apkUrl,
         required = version.updateRequired,
         notes = version.notes,
+        sha256 = version.sha256,
     )
 }
 
